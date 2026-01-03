@@ -1,0 +1,55 @@
+paths:
+  canonical_master: "C:\\Users\\Bhaskar Gaddam\\Documents\\My Docs\\MIGRATION_PRACTICE\\1. PSRS - Open Roles & Fulfilment\\PSRS_Master_OpenRoles.xlsx"
+  backups_dir: "C:\\Users\\Bhaskar Gaddam\\Documents\\My Docs\\MIGRATION_PRACTICE\\1. PSRS - Open Roles & Fulfilment\\Backups"
+  logs_dir: "logs"
+
+changelog:
+  format: "xlsx"
+  filename_pattern: "changes_{timestamp}.xlsx"
+
+run:
+  dry_run_default: true
+  timezone: "Asia/Kolkata"
+
+data:
+  sheet_policy: "first_visible"
+  primary_key: "Id"
+  scoped_columns:
+    - "Required Skill"
+    - "Project Name"
+    - "Role Start Date"
+    - "Role End Date"
+    - "Total Hours Forecast"
+    - "Id"
+    - "Forecast Bill Rate Override"
+    - "Assignment Comments"
+    - "Level"
+    - "Forecast Cost Rate Override"
+  overwrite_blank: true
+  enforce_unique_pk: true
+
+tracking_columns:
+  present_in_latest: "PresentInLatestBatch"
+  last_action: "LastAction"
+  last_action_at: "LastActionAt"
+  last_run_id: "LastRunId"
+  last_source_file: "LastSourceFile"
+
+formatting:
+  write_mode: "rewrite_sheet"
+
+online:
+  enabled: true
+  browser: "chrome"
+  url: "https://psrs.oraclecorp.com/ords/r/psrs/psrs/home?session=7625586225504"
+  selectors:
+    main_navigation: "Main Navigation"
+    quick_links: "Quick Links"
+    open_roles: "Open Roles"
+    save_search_criteria_tab: "Save Search Criteria"
+    criteria_dropdown: "Criteria"
+    criteria_value: "GDC_IN_Migration_Practice_OpenRoles"
+    open_roles_radio: "Open Roles"
+    export_label: "Export 1: Open Roles No Candidate Info"
+    xlsx_radio: "xlsx"
+  download_dir: "input"

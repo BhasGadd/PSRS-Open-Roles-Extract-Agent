@@ -27,9 +27,10 @@ test('test', async () => {
   const EXTERNAL_PSRS_PARENT = (ENV.PSRS_EXTERNAL_PARENT || runnerCfg.externalAgentParent || '').trim();
   const AGENT_PARENT = EXTERNAL_PSRS_PARENT ? expandTokens(EXTERNAL_PSRS_PARENT) : path.resolve(__dirname);
   // Agent YAML config resolution (relative to chosen agent parent if not absolute)
-  const CONFIG_YAML = path.isAbsolute(runnerCfg.agentConfigPath)
-    ? runnerCfg.agentConfigPath
-    : path.join(AGENT_PARENT, runnerCfg.agentConfigPath);
+  const CONFIG_ENV = (ENV.PSRS_AGENT_CONFIG || '').trim();
+  const CONFIG_YAML = CONFIG_ENV
+    ? (path.isAbsolute(CONFIG_ENV) ? CONFIG_ENV : path.join(AGENT_PARENT, CONFIG_ENV))
+    : (path.isAbsolute(runnerCfg.agentConfigPath) ? runnerCfg.agentConfigPath : path.join(AGENT_PARENT, runnerCfg.agentConfigPath));
   // Paths used by the run (allow env overrides + ${USERPROFILE})
   const TARGET_INPUT_DIR = path.normalize(expandTokens(ENV.PSRS_INPUT_DIR || runnerCfg.inputDir));
   const MASTER_PATH = path.normalize(expandTokens(ENV.PSRS_MASTER_PATH || runnerCfg.masterPath));
@@ -130,7 +131,7 @@ test('test', async () => {
   // Ensure local/external psrs_agent is importable by Python via PYTHONPATH
   // IMPORTANT: PYTHONPATH must include the PARENT directory that contains the 'psrs_agent' package.
   const PSRS_PARENT_DIR = path.resolve(__dirname);
-  const PYTHONPATH_ENTRIES = [EXTERNAL_PSRS_PARENT, process.env.PYTHONPATH].filter(Boolean);
+  const PYTHONPATH_ENTRIES = [(EXTERNAL_PSRS_PARENT || AGENT_PARENT), process.env.PYTHONPATH].filter(Boolean);
   const PY_ENV = {
     ...process.env,
     PYTHONPATH: PYTHONPATH_ENTRIES.join(path.delimiter)
@@ -165,7 +166,7 @@ test('test', async () => {
 
   for (const cmd of pythonCandidates) {
     console.log(`Attempting offline update via launcher: ${cmd}`);
-    const proc = spawn(cmd, pyArgs, { stdio: 'inherit', shell: false, env: PY_ENV, cwd: EXTERNAL_PSRS_PARENT });
+    const proc = spawn(cmd, pyArgs, { stdio: 'inherit', shell: false, env: PY_ENV, cwd: AGENT_PARENT });
 
     // eslint-disable-next-line no-await-in-loop
     exitCode = await new Promise((resolve) => {

@@ -7,7 +7,8 @@
     "test": "echo \"Use: npm run psrs:run\" && exit 0",
     "psrs:browsers": "npx playwright install chromium",
     "psrs:run": "npx playwright test ./psrs-open-roles-check/psrs.spec.test.js --headed",
-    "psrs:run:headless": "npx playwright test ./psrs-open-roles-check/psrs.spec.test.js"
+    "psrs:run:headless": "npx playwright test ./psrs-open-roles-check/psrs.spec.test.js",
+    "psrs:package": "powershell -NoProfile -Command \"Remove-Item -Path psrs-e2e-kit.zip -Force -ErrorAction SilentlyContinue; Compress-Archive -Path 'psrs-open-roles-check','package.json' -DestinationPath 'psrs-e2e-kit.zip' -Force\""
   },
   "keywords": [],
   "author": "",
