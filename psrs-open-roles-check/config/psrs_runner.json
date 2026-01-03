@@ -1,0 +1,20 @@
+{
+  "externalAgentParent": "C:\\Users\\Bhaskar Gaddam\\Documents\\My Docs\\PROJECTS\\VSCODE\\cline-tests",
+  "agentConfigPath": "config\\psrs_agent.yaml",
+
+  "inputDir": "${USERPROFILE}\\Documents\\My Docs\\MIGRATION_PRACTICE\\1. PSRS - Open Roles & Fulfilment\\input",
+  "masterPath": "${USERPROFILE}\\Documents\\My Docs\\MIGRATION_PRACTICE\\1. PSRS - Open Roles & Fulfilment\\PSRS_Master_OpenRoles.xlsx",
+  "seedMasterPath": "${USERPROFILE}\\Documents\\My Docs\\MIGRATION_PRACTICE\\1. PSRS - Open Roles & Fulfilment\\Seeds\\PSRS_Master_OpenRoles_seed.xlsx",
+
+  "criteriaValue": "GDC_IN_Migration_Practice_OpenRoles",
+  "email": "bhaskar.r.gaddam@oracle.com",
+
+  "pythonLaunchers": ["py", "python", "python3"],
+  "downloadExportType": "xlsx",
+
+  "timeouts": {
+    "pageReadyMs": 120000,
+    "downloadWaitMs": 120000,
+    "totalTestMs": 600000
+  }
+}

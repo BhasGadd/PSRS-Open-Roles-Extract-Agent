@@ -16,15 +16,46 @@ test('test', async () => {
   );
 
   const page = await context.newPage();
+
+  // Load configuration and environment overrides
+  const path = require('path');
+  const fs = require('fs');
+  function expandTokens(s) { return s ? s.replace(/\$\{USERPROFILE\}/g, process.env.USERPROFILE || '') : s; }
+  const runnerCfg = require(path.resolve(__dirname, 'config', 'psrs_runner.json'));
+  const ENV = process.env;
+  // Agent parent: prefer external if provided, else fall back to bundled parent (this folder)
+  const EXTERNAL_PSRS_PARENT = (ENV.PSRS_EXTERNAL_PARENT || runnerCfg.externalAgentParent || '').trim();
+  const AGENT_PARENT = EXTERNAL_PSRS_PARENT ? expandTokens(EXTERNAL_PSRS_PARENT) : path.resolve(__dirname);
+  // Agent YAML config resolution (relative to chosen agent parent if not absolute)
+  const CONFIG_YAML = path.isAbsolute(runnerCfg.agentConfigPath)
+    ? runnerCfg.agentConfigPath
+    : path.join(AGENT_PARENT, runnerCfg.agentConfigPath);
+  // Paths used by the run (allow env overrides + ${USERPROFILE})
+  const TARGET_INPUT_DIR = path.normalize(expandTokens(ENV.PSRS_INPUT_DIR || runnerCfg.inputDir));
+  const MASTER_PATH = path.normalize(expandTokens(ENV.PSRS_MASTER_PATH || runnerCfg.masterPath));
+  const SEED_MASTER_PATH = path.normalize(expandTokens(ENV.PSRS_SEED_MASTER_PATH || runnerCfg.seedMasterPath));
+  // UI parameters and timeouts
+  const CRITERIA = (ENV.PSRS_CRITERIA || runnerCfg.criteriaValue || '').trim();
+  const EMAIL = (ENV.PSRS_EMAIL || runnerCfg.email || '').trim();
+  const PY_LAUNCHERS = (ENV.PSRS_PY_LAUNCHERS ? ENV.PSRS_PY_LAUNCHERS.split(',').map(s => s.trim()) : (runnerCfg.pythonLaunchers || ['py', 'python', 'python3'])).filter(Boolean);
+  const EXPORT_TYPE = (runnerCfg.downloadExportType || 'xlsx').toLowerCase();
+  const TIMEOUT_PAGE = (runnerCfg.timeouts && runnerCfg.timeouts.pageReadyMs) || 120000;
+  const TIMEOUT_DOWNLOAD = (runnerCfg.timeouts && runnerCfg.timeouts.downloadWaitMs) || 120000;
+
+  if (!fs.existsSync(CONFIG_YAML)) {
+    throw new Error('Missing agent YAML config at: ' + CONFIG_YAML);
+  }
+  try { fs.mkdirSync(TARGET_INPUT_DIR, { recursive: true }); } catch {}
+  try { fs.mkdirSync(path.dirname(MASTER_PATH), { recursive: true }); } catch {}
   
 //  await page.goto('https://signon-int.oracle.com/signin');
 //  await page.goto('https://psrs.oraclecorp.com/ords/r/psrs/psrs/home?session=11406222852213',{ waitUntil: 'networkidle' });
   await page.goto('https://psrs.oraclecorp.com/ords/r/psrs/psrs/home?session=11406222852213');
   await page.getByRole('textbox', { name: 'Enter your Oracle email' }).click();
-  await page.getByRole('textbox', { name: 'Enter your Oracle email' }).fill('bhaskar.r.gaddam@oracle.com');
+  await page.getByRole('textbox', { name: 'Enter your Oracle email' }).fill(EMAIL || 'bhaskar.r.gaddam@oracle.com');
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Verify passkey on device' }).click();
-  await page.getByRole('button', { name: 'Main Navigation' }).waitFor({ timeout: 120000 });
+  await page.getByRole('button', { name: 'Main Navigation' }).waitFor({ timeout: TIMEOUT_PAGE });
   await page.getByRole('button', { name: 'Main Navigation' }).click();
   await page.getByRole('treeitem', { name: 'Quick Links' }).click();
   await page.locator('.a-TreeView-toggle').first().click();
@@ -35,13 +66,13 @@ test('test', async () => {
 
   await page.waitForTimeout(15000); // 15 seconds sleep
 
-  await page.getByLabel('Criteria', { exact: true }).waitFor({ timeout: 120000 });  
-  await page.getByLabel('Criteria', { exact: true }).selectOption('GDC_IN_Migration_Practice_OpenRoles');
+  await page.getByLabel('Criteria', { exact: true }).waitFor({ timeout: TIMEOUT_PAGE });  
+  await page.getByLabel('Criteria', { exact: true }).selectOption(CRITERIA || 'GDC_IN_Migration_Practice_OpenRoles');
 
   await page.waitForTimeout(15000); // 15 seconds sleep
 
   await page.getByRole('button', { name: 'Open Roles', exact: true }).click();
-  await page.getByLabel('Export 1: Open Roles No Candidate Info').waitFor({ timeout: 120000 });
+  await page.getByLabel('Export 1: Open Roles No Candidate Info').waitFor({ timeout: TIMEOUT_PAGE });
 
   await page.waitForTimeout(10000); // 10 seconds sleep
 
@@ -49,12 +80,11 @@ test('test', async () => {
 //  await page.goto('https://psrs.oraclecorp.com/ords/r/psrs/psrs/open-roles-details?session=11406222852213');
 
   const [download] = await Promise.all([
-    page.waitForEvent('download', { timeout: 120000 }),
-    page.getByLabel('Export 1: Open Roles No Candidate Info').getByText('xlsx').click()
+    page.waitForEvent('download', { timeout: TIMEOUT_DOWNLOAD }),
+    page.getByLabel('Export 1: Open Roles No Candidate Info').getByText(EXPORT_TYPE).click()
   ]);
 
-  const path = require('path');
-  const fs = require('fs');
+  // path/fs already required above via config section
   const fileName = download.suggestedFilename();
   const downloadsDir = path.join(process.env.USERPROFILE || 'C:\\Users\\Bhaskar Gaddam', 'Downloads');
   const finalPath = path.join(downloadsDir, fileName);
@@ -62,17 +92,7 @@ test('test', async () => {
   console.log('Saved:', finalPath);
 
   // Post-download automation: clean input dir, move file, run offline agent
-  const TARGET_INPUT_DIR = "C:\\Users\\Bhaskar Gaddam\\Documents\\My Docs\\MIGRATION_PRACTICE\\1. PSRS - Open Roles & Fulfilment\\input";
-  const MASTER_PATH = "C:\\Users\\Bhaskar Gaddam\\Documents\\My Docs\\MIGRATION_PRACTICE\\1. PSRS - Open Roles & Fulfilment\\PSRS_Master_OpenRoles.xlsx";
-  const EXTERNAL_PSRS_PARENT = "C:\\Users\\Bhaskar Gaddam\\Documents\\My Docs\\PROJECTS\\VSCODE\\cline-tests";
-  const CONFIG_YAML = "C:\\Users\\Bhaskar Gaddam\\Documents\\My Docs\\PROJECTS\\VSCODE\\cline-tests\\config\\psrs_agent.yaml";
-  if (!fs.existsSync(CONFIG_YAML)) {
-    throw new Error('Missing external YAML config at: ' + CONFIG_YAML);
-  }
-  // Optional seed file to create Master if missing (update this path to your actual seed file)
-  const SEED_MASTER_PATH = "C:\\Users\\Bhaskar Gaddam\\Documents\\My Docs\\MIGRATION_PRACTICE\\1. PSRS - Open Roles & Fulfilment\\Seeds\\PSRS_Master_OpenRoles_seed.xlsx";
-  // Ensure Master directory exists
-  try { fs.mkdirSync(path.dirname(MASTER_PATH), { recursive: true }); } catch {}
+  // Paths and config are loaded from psrs_runner.json and environment (see config section above)
 
   // Ensure target input directory exists
   try { fs.mkdirSync(TARGET_INPUT_DIR, { recursive: true }); } catch {}
@@ -118,10 +138,8 @@ test('test', async () => {
 
   // Try multiple Python launchers to run the offline agent
   const pythonCandidates = [
-    process.env.PSRS_PYTHON, // optional override
-    'py',
-    'python',
-    'python3'
+    process.env.PSRS_PYTHON,
+    ...PY_LAUNCHERS
   ].filter(Boolean);
 
   let exitCode = 1;

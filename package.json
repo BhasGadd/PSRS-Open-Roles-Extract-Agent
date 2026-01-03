@@ -1,0 +1,19 @@
+{
+  "name": "playwright-project",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Use: npm run psrs:run\" && exit 0",
+    "psrs:browsers": "npx playwright install chromium",
+    "psrs:run": "npx playwright test ./psrs-open-roles-check/psrs.spec.test.js --headed",
+    "psrs:run:headless": "npx playwright test ./psrs-open-roles-check/psrs.spec.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
+  }
+}
